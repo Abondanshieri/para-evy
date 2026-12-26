@@ -1,0 +1,22 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#F1E6D0;font-family:'DM Sans',sans-serif;height:100dvh;overflow:hidden}
+/* siempre horizontal: si el celular está en vertical, la sala se gira */
+#sala{position:fixed;left:50%;top:50%;width:100vw;height:100dvh;transform:translate(-50%,-50%);display:grid;place-items:center}
+@media (orientation:portrait) and (pointer:coarse){#sala{width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}}
+#sala{container-type:size}
+#pantalla{width:min(100cqw,177.78cqh);aspect-ratio:16/9}
+#barra{position:absolute;left:4%;right:4%;bottom:2.5%;display:flex;gap:10px;align-items:center;opacity:.25;transition:opacity .3s}
+#barra:hover,#barra:focus-within,#barra:active{opacity:1}
+#barra[hidden]{display:none}
+#pausa{background:none;border:0;color:#F1E6D0;cursor:pointer;width:28px}
+#linea{flex:1;accent-color:#B3202A;height:3px}
+#portada{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#2c2018,#000 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
+#portada[hidden]{display:none}
+h1{font-family:'Dancing Script',cursive;font-size:44px;font-weight:600}
+#empezar{font:800 20px 'DM Sans',sans-serif;border:0;border-radius:999px;padding:16px 40px;cursor:pointer;background:#F1E6D0;color:#2B1D1A}
+#spotify{color:#1DB954;font-size:14px}
+#portada{padding-bottom:110px}
+#musica{position:absolute;left:50%;bottom:12px;width:min(340px,92cqw);transform:translateX(-50%);z-index:2}
+#musica.oculto{opacity:0;pointer-events:none;z-index:-1}
+#empezar:disabled{opacity:.5}
+small{opacity:.65}

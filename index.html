@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Para Evy</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=DM+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<main id="sala">
+  <canvas id="pantalla" width="1280" height="720"></canvas>
+  <div id="barra" hidden>
+    <button id="pausa" aria-label="Pausar o seguir">❚❚</button>
+    <input id="linea" type="range" min="0" max="50" step="0.05" value="0" aria-label="Barra de tiempo">
+  </div>
+  <section id="portada">
+    <h1>Para Evy</h1>
+    <button id="empezar" disabled>Cargando…</button>
+    <small>Sube el volumen. La música y el corto empiezan juntos.</small>
+    <a id="spotify" target="_blank" rel="noopener">¿No suena? Ponla en Spotify y vuelve</a>
+  </section>
+  <div id="musica"><div id="reproductor"></div></div>
+</main>
+<script type="module" src="corto.js?v=9"></script>
+</body>
+</html>
