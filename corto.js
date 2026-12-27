@@ -2,12 +2,12 @@
 // Todo es función de t (segundos). ?t=12 muestra un fotograma.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as D from './dibujo.js?v=18';
-import { ola } from './ola.js?v=18';
-import { pareja } from './pareja.js?v=18';
-import { guitarraFinal } from './guitarra-final.js?v=18';
-import { CANCIONES, tocar, pausar, seguir } from './musica.js?v=18';
-import { prepararAudio, sonar, pausarAudio } from './sonido.js?v=18';
+import * as D from './dibujo.js?v=19';
+import { ola } from './ola.js?v=19';
+import { pareja } from './pareja.js?v=19';
+import { guitarraFinal } from './guitarra-final.js?v=19';
+import { CANCIONES, tocar, pausar, seguir } from './musica.js?v=19';
+import { prepararAudio, sonar, pausarAudio } from './sonido.js?v=19';
 const { clamp, tramo, suave, mezcla, ruido, curva, forma, ovalo, trazo, tubo, chica } = D;
 
 const W = 1280, H = 720, FIN = 55;
@@ -55,7 +55,7 @@ const fondoCampo = pintura(2600, 900, [
   [.46, 1, ['#6f8a5a', '#87a06a', '#59734b', '#9fb07a', '#c7a3a0'], 1800, 70, -1.4]], 77);
 
 /* ---------- 3D de apoyo: el plano z=0 mide igual que la pantalla en píxeles ---------- */
-const render = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+const render = new THREE.WebGLRenderer({ alpha: true, antialias: true });
 render.setSize(W, H, false);
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(30, W / H, 10, 6000);
@@ -375,19 +375,29 @@ function regreso(t) { // la chalina vuelve desde el cielo hasta tu cuello
   cinta(aire.map((p, i) => p.map((v, j) => mezcla(v, cuello[i][j], llega))), mezcla(56, 120, llega), t, 18 * (1 - llega));
 }
 
+function pradera(c, horizonte) { // cielo, pasto pintado y sol del final
+  c.fillStyle = '#6f8a5a'; c.fillRect(0, 0, W, H);
+  c.drawImage(fondoCampo, 0, 0, 2600, 414, -500, -90, 2600, horizonte + 100);
+  c.drawImage(fondoCampo, 0, 414, 2600, 486, -500, horizonte, 2600, H - horizonte + 20);
+  const sol2 = c.createRadialGradient(330, horizonte - 120, 20, 330, horizonte - 120, 620);
+  sol2.addColorStop(0, 'rgba(255,214,150,.8)'); sol2.addColorStop(1, 'rgba(255,214,150,0)');
+  c.fillStyle = sol2; c.fillRect(0, 0, W, H);
+}
+const capaPradera = D.capa(W, H), capaPareja = D.capa(W, H);
+
 function final(t) { // 26–55: la cámara empieza en las cuerdas, se retira y descubre el abrazo
   const q = suave(tramo(t, 27.2, 31)), k = tramo(t, 30.6, 34.6);
   const horizonte = mezcla(250, 430, q);
   const x = mezcla(1090, 880, q) - 10 * tramo(t, 31, 55), s = mezcla(1.7, 2.3, q), y = horizonte + 185;
-  g.fillStyle = '#6f8a5a'; g.fillRect(0, 0, W, H);
-  g.drawImage(fondoCampo, 0, 0, 2600, 414, -500, -90, 2600, horizonte + 100);
-  g.drawImage(fondoCampo, 0, 414, 2600, 486, -500, horizonte, 2600, H - horizonte + 20);
-  const sol2 = g.createRadialGradient(330, horizonte - 120, 20, 330, horizonte - 120, 620);
-  sol2.addColorStop(0, 'rgba(255,214,150,.8)'); sol2.addColorStop(1, 'rgba(255,214,150,0)');
-  g.fillStyle = sol2; g.fillRect(0, 0, W, H);
+  if (q === 0 || q === 1) g.drawImage(capaPradera(horizonte, c => pradera(c, horizonte)), 0, 0); // cámara quieta
+  else pradera(g, horizonte);
   campo(t, 0, horizonte, 0, .42);
   g.fillStyle = 'rgba(30,40,20,.3)'; g.beginPath(); g.ellipse(x + 34, y + 4, 105, 15, 0, 0, 7); g.fill();
-  pareja(x, y, s, k, t);
+  if (k < 1) pareja(x, y, s, k, t);
+  else { // ya abrazados casi no se mueven: se repintan 16 veces por segundo (el doble que el hervor del trazo)
+    const tp = Math.floor(t * 16) / 16;
+    g.drawImage(capaPareja(tp, c => { D.usar(c); pareja(880 - 10 * tramo(tp, 31, 55), y, s, 1, tp); D.usar(g); }), 0, 0);
+  }
   if (k < .75) { // la chalina en su cuello baja y se vuelve los brazos
     const baja = suave(tramo(k, .1, .65)), o = Math.sin(t * 2), largo = (a, b) => [mezcla(a[0], b[0], baja), mezcla(a[1], b[1], baja)];
     cinta([[[46 + 10 * o, -112 + 8 * o], [52, -172]], [[28, -128], [58, -140]], [[9, -142], [52, -124]], [[-9, -143], [36, -118]], [[-7, -135], [20, -115]], [[5, -122], [4, -114]], [[15 + 4 * o, -96], [-12, -114]]]
@@ -468,6 +478,8 @@ const barra = document.getElementById('barra'), linea = document.getElementById(
 const portada = document.getElementById('portada'), empezar = document.getElementById('empezar');
 let t = 0, andando = false, previo = null, enMarcha = false;
 function bucle(ahora) {
+  requestAnimationFrame(bucle);
+  if (previo !== null && ahora - previo < 10) return; // en pantallas de 120 Hz bastan 60 cuadros: menos calor y batería
   const dt = previo === null ? 0 : Math.min(.1, (ahora - previo) / 1000);
   previo = ahora;
   if (andando) {
@@ -477,7 +489,6 @@ function bucle(ahora) {
   }
   linea.value = Math.min(t, FIN);
   cuadro(t); // después de los créditos el pasto sigue moviéndose
-  requestAnimationFrame(bucle);
 }
 function alternar(valor = !andando) {
   andando = valor;
@@ -490,6 +501,13 @@ linea.oninput = () => { t = +linea.value; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && andando) alternar(false); });
 document.getElementById('spotify').href = 'https://open.spotify.com/track/' + CANCIONES[0].split(':')[2];
 await document.fonts.ready;
+const fijo = new URLSearchParams(location.search).get('t');
+// Ensayo detrás de la portada: compila el 3D, sube las pinturas y arma las piezas del final antes de empezar,
+// para que no se trabe la primera vez que aparece cada escena.
+if (fijo === null) for (const s of [1, 5, 10, 14, 20, 24, 28, 40, 0]) {
+  cuadro(s);
+  await new Promise(listo => { requestAnimationFrame(listo); setTimeout(listo, 200); });
+}
 empezar.disabled = false;
 empezar.textContent = '▶ Toca para empezar';
 empezar.onclick = () => {
@@ -499,6 +517,5 @@ empezar.onclick = () => {
   prepararAudio(); t = 0; previo = null; alternar(true);
   if (!enMarcha) { enMarcha = true; requestAnimationFrame(bucle); }
 };
-const fijo = new URLSearchParams(location.search).get('t');
 if (fijo !== null) { portada.hidden = true; document.getElementById('musica').hidden = true; cuadro(+fijo); }
 window.corto = cuadro;

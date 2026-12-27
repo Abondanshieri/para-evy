@@ -10,6 +10,17 @@ export const suave = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 export const mezcla = (a, b, k) => a + (b - a) * k;
 export const ruido = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
+// Capa guardada: solo se vuelve a pintar cuando cambia su clave (lo que está quieto no se repinta en cada cuadro).
+export function capa(w, h) {
+  const lienzo = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const c = lienzo.getContext('2d');
+  let clave;
+  return (nueva, pintar) => {
+    if (nueva !== clave) { clave = nueva; c.clearRect(0, 0, w, h); c.save(); pintar(c); c.restore(); }
+    return lienzo;
+  };
+}
+
 // Curva continua (Catmull-Rom) por claves [t, v1, v2, ...]: sin frenazos en cada clave.
 export function curva(t, claves) {
   let i = 0;

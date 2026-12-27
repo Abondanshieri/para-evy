@@ -1,5 +1,6 @@
 // Guitarra del final: tirada boca arriba en el pasto, con el clavijero hacia la cámara y el cuerpo hacia la pareja.
 // La cámara está en el suelo, un poco detrás de la punta donde se afina.
+import { capa } from './dibujo.js?v=19';
 
 // Encuadre final (horizonte en 430): dónde cae el clavijero en pantalla, tamaño y ángulo sobre el suelo.
 const CLAVIJERO = [470, 622], ESCALA = 1.56, ANGULO = .42;
@@ -61,16 +62,20 @@ function preparar({ THREE, W, H, modelo, guitarra, rampa }) {
   // vértices de las piezas grandes, para la sombra de contacto
   guitarra.updateMatrixWorld(true);
   const siluetas = ['cuerpo', 'mastil', 'pala', 'clavijas'].map(n => {
-    const o = modelo.getObjectByName(n), lista = [];
+    const o = modelo.getObjectByName(n), lista = new Map(); // sin vértices repetidos
     o.traverse(m => {
       if (!m.isMesh) return;
       const p = m.geometry.attributes.position, aModelo = new THREE.Matrix4();
       for (let q = m; q && q !== modelo; q = q.parent) { q.updateMatrix(); aModelo.premultiply(q.matrix); }
-      for (let i = 0; i < p.count; i++) lista.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(aModelo));
+      for (let i = 0; i < p.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(aModelo);
+        lista.set(v.toArray().map(x => x.toFixed(5)).join(), v);
+      }
     });
-    return lista;
+    return [...lista.values()];
   });
-  return { F, ojo, s, yaw, base, inclina, extras, siluetas };
+  // capas que solo cambian cuando se mueve la cámara; la sombra va a media resolución (es un borrón)
+  return { F, ojo, s, yaw, base, inclina, extras, siluetas, sombra: capa(W / 2, H / 2), tabla: capa(W, H), clave: null, cascos: null };
 }
 
 function casco(puntos) { // envolvente convexa 2D
@@ -102,8 +107,9 @@ export function guitarraFinal(dep, t, horizonte, acerca) {
   c.extras.visible = true;
 
   const golpe = RASGUEOS.reduce((a, q) => a + (t >= q ? Math.exp(-(t - q) * 1.8) : 0), 0);
+  const quieta = golpe < .03; // así de apagado, las cuerdas se mueven menos de un cuarto de píxel
   const cuerdas = [1, 2, 3, 4, 5, 6].map(i => modelo.getObjectByName('cuerda_' + i));
-  cuerdas.forEach((o, i) => { o.userData.x ??= o.position.x; o.position.x = o.userData.x + .0045 * golpe * Math.sin(t * 80 + i * 2.1); });
+  cuerdas.forEach((o, i) => { o.userData.x ??= o.position.x; o.position.x = o.userData.x + (quieta ? 0 : .0045 * golpe * Math.sin(t * 80 + i * 2.1)); });
   guitarra.updateMatrixWorld(true);
 
   const v = new THREE.Vector3();
@@ -111,21 +117,30 @@ export function guitarraFinal(dep, t, horizonte, acerca) {
   const enModelo = (x, y, z) => pant(modelo.localToWorld(new THREE.Vector3(x, y, z)));
 
   // sombra de contacto: la silueta aplastada contra el suelo, con borde suave
-  const mancha = (dx, dz, desenfoque, color) => {
-    g.save(); g.filter = `blur(${desenfoque}px)`; g.fillStyle = color; g.beginPath();
-    for (const lista of c.siluetas) {
-      const h = casco(lista.map(p => { const w = modelo.localToWorld(p.clone()); w.set(w.x + dx, 0, w.z + dz); return pant(w); }));
-      g.moveTo(...h[0]); for (const q of h.slice(1)) g.lineTo(...q); g.closePath();
+  const clave = horizonte + '|' + acerca; // todo lo que mueve a la cámara
+  const sombra = c.sombra(clave, x => {
+    x.scale(.5, .5);
+    for (const [dx, dz, desenfoque, color] of [[.035, -.02, 9, 'rgba(28,38,18,.34)'], [.004, .006, 3, 'rgba(22,28,12,.55)']]) {
+      x.filter = `blur(${desenfoque / 2}px)`; x.fillStyle = color; x.beginPath();
+      for (const lista of c.siluetas) {
+        const h = casco(lista.map(p => { const w = modelo.localToWorld(p.clone()); w.set(w.x + dx, 0, w.z + dz); return pant(w); }));
+        x.moveTo(...h[0]); for (const q of h.slice(1)) x.lineTo(...q); x.closePath();
+      }
+      x.fill();
     }
-    g.fill(); g.restore();
-  };
-  mancha(.035, -.02, 9, 'rgba(28,38,18,.34)');
-  mancha(.004, .006, 3, 'rgba(22,28,12,.55)');
+  });
+  g.drawImage(sombra, 0, 0, W, H);
 
-  const visibles = [bufanda.visible, guitarra.visible];
-  bufanda.visible = false; guitarra.visible = true;
-  render.render(escena, ojo);
-  g.drawImage(render.domElement, 0, 0, W, H);
+  const render3D = destino => {
+    const visibles = [bufanda.visible, guitarra.visible];
+    bufanda.visible = false; guitarra.visible = true;
+    render.render(escena, ojo);
+    destino.drawImage(render.domElement, 0, 0, W, H);
+    [bufanda.visible, guitarra.visible] = visibles;
+  };
+  // cámara quieta y cuerdas en reposo: la guitarra se pinta una sola vez
+  if (quieta && (acerca === 0 || acerca === 1)) g.drawImage(c.tabla(clave, render3D), 0, 0);
+  else render3D(g);
 
   if (golpe > .05) { // las cuerdas vibran: estelas finas y arcos sobre las pastillas
     const a = Math.min(.85, golpe);
@@ -143,9 +158,9 @@ export function guitarraFinal(dep, t, horizonte, acerca) {
 
   // matas al pie del canto que mira a la cámara: la asientan en el pasto sin taparla
   g.save(); g.lineCap = 'round';
-  c.siluetas.forEach((lista, pieza) => {
+  if (c.clave !== clave) { c.clave = clave; c.cascos = c.siluetas.map(lista => casco(lista.map(p => pant(modelo.localToWorld(p.clone()))))); }
+  c.cascos.forEach((h, pieza) => {
     if (pieza === 3) return; // las llaves quedan despejadas
-    const h = casco(lista.map(p => pant(modelo.localToWorld(p.clone()))));
     const medio = h.reduce((a, q) => a + q[1], 0) / h.length;
     h.forEach((a, k) => {
       const b = h[(k + 1) % h.length], n = Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / 22);
@@ -173,5 +188,4 @@ export function guitarraFinal(dep, t, horizonte, acerca) {
   guitarra.position.copy(antes.pos);
   guitarra.scale.setScalar(antes.esc);
   modelo.position.y = antes.y;
-  [bufanda.visible, guitarra.visible] = visibles;
 }

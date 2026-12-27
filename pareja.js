@@ -1,7 +1,7 @@
 // La pareja en tres cuartos: miran a la izquierda, hacia la luz (no a la cámara). Él la abraza por detrás.
 // Coordenadas propias: pies de ella en (0, 0); ella mide ~188, él ~236. La luz entra por la izquierda.
 // Lado izquierdo de la pantalla = lado lejano del cuerpo; lado derecho = lado cercano.
-import * as D from './dibujo.js?v=18';
+import * as D from './dibujo.js?v=19';
 
 const LINEA = '#2a1c18', LUZ = 'rgba(255,202,138,.8)', SOMBRA = 'rgba(40,16,36,.3)';
 const m = D.mezcla;
