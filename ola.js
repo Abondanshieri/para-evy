@@ -1,6 +1,6 @@
 // La chalina toma forma de ola, la envuelve y se hace ovillo. Todo es función de t.
 // Coordenadas de mundo: suelo y=560, ella en x=cx. capa 1 = detrás de ella, capa 0 = delante.
-import * as D from './dibujo.js?v=19';
+import * as D from './dibujo.js?v=20';
 const { clamp, tramo, suave, mezcla, ruido, curva, forma, ovalo, trazo } = D;
 
 const N = 60, SUELO = 560;

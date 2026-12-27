@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Para Evy</title>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=DM+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="vendor/three.module.js">
 <link rel="modulepreload" href="vendor/three.core.js">
@@ -28,8 +28,12 @@
     <small>Sube el volumen. La música y el corto empiezan juntos.</small>
     <a id="spotify" target="_blank" rel="noopener">¿No suena? Ponla en Spotify y vuelve</a>
   </section>
+  <div id="controles-musica" hidden>
+    <button id="pausa-musica" aria-label="Pausar o seguir la música">❚❚</button>
+    <button id="siguiente">Siguiente canción »</button>
+  </div>
   <div id="musica"><div id="reproductor"></div></div>
 </main>
-<script type="module" src="corto.js?v=19"></script>
+<script type="module" src="corto.js?v=20"></script>
 </body>
 </html>

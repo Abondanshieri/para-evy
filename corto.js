@@ -2,12 +2,12 @@
 // Todo es función de t (segundos). ?t=12 muestra un fotograma.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as D from './dibujo.js?v=19';
-import { ola } from './ola.js?v=19';
-import { pareja } from './pareja.js?v=19';
-import { guitarraFinal } from './guitarra-final.js?v=19';
-import { CANCIONES, tocar, pausar, seguir } from './musica.js?v=19';
-import { prepararAudio, sonar, pausarAudio } from './sonido.js?v=19';
+import * as D from './dibujo.js?v=20';
+import { ola } from './ola.js?v=20';
+import { pareja } from './pareja.js?v=20';
+import { guitarraFinal } from './guitarra-final.js?v=20';
+import { CANCIONES, tocar, pausar, seguir } from './musica.js?v=20';
+import { prepararAudio, sonar, pausarAudio } from './sonido.js?v=20';
 const { clamp, tramo, suave, mezcla, ruido, curva, forma, ovalo, trazo, tubo, chica } = D;
 
 const W = 1280, H = 720, FIN = 55;
@@ -140,22 +140,53 @@ function dibujarGuitarra(x, y, escala, t, inclina = -1.24) { // (x, y) = base de
 /* ---------- flores y pasto ---------- */
 const flores = Array.from({ length: 360 }, (_, i) => ({ x: ruido(i * 3.1) * 2600 - 660, d: ruido(i * 7.7) ** 1.6, f: ruido(i * 9.3) * 6.28 }))
   .sort((a, b) => a.d - b.d);
+const tamano = f => .2 + f.d * 1.15;
+// Las corolas se pintan una sola vez en una hoja de recortes (4 variantes del trazo que "hierve").
+// En cada cuadro solo se pegan: nada de rehacer su degradado, relleno y dos contornos.
+const VARIANTES = 4;
+const corolas = (() => {
+  const ancho = 1024, hoja = document.createElement('canvas'), sitios = [];
+  let x = 0, y = 0, fila = 0;
+  for (const [i, f] of flores.entries()) {
+    const s = tamano(f), ox = Math.ceil(17 * s) + 2, oy = Math.ceil(31 * s) + 2, w = ox * 2, h = oy + Math.ceil(14 * s) + 2;
+    sitios[i] = Array.from({ length: VARIANTES }, () => {
+      if (x + w > ancho) { x = 0; y += fila; fila = 0; }
+      const r = { x, y, w, h, ox, oy };
+      x += w; fila = Math.max(fila, h);
+      return r;
+    });
+  }
+  hoja.width = ancho; hoja.height = y + fila;
+  const c = hoja.getContext('2d');
+  D.usar(c);
+  for (let v = 0; v < VARIANTES; v++) {
+    D.latir(v / 8);
+    for (const [i, f] of flores.entries()) {
+      const s = tamano(f), r = sitios[i][v], cx = r.x + r.ox, cy = r.y + r.oy;
+      const d = c.createLinearGradient(cx, cy - 24 * s, cx, cy + 8 * s);
+      d.addColorStop(0, '#fffaf4'); d.addColorStop(.55, '#fbeeee'); d.addColorStop(1, '#e58ca3');
+      forma([[cx - 13 * s, cy - 20 * s], [cx - 5 * s, cy - 11 * s], [cx, cy - 26 * s], [cx + 5 * s, cy - 11 * s], [cx + 13 * s, cy - 20 * s], [cx + 11 * s, cy + 2 * s], [cx, cy + 9 * s], [cx - 11 * s, cy + 2 * s]],
+        d, { linea: 'rgba(120,50,70,.75)', grosor: Math.max(.8, 1.6 * s), tiembla: s, id: i * 5 });
+    }
+  }
+  D.latir(0); D.usar(g);
+  return { hoja, sitios };
+})();
 function campo(t, panX, horizonte, desde = 0, hasta = 1, hueco = null) {
   for (const [i, f] of flores.entries()) {
     if (f.d < desde || f.d >= hasta) continue;
-    const s = .2 + f.d * 1.15, x = f.x - panX * (.45 + f.d), y = mezcla(horizonte + 8, H + 90, f.d);
+    const s = tamano(f), x = f.x - panX * (.45 + f.d), y = mezcla(horizonte + 8, H + 90, f.d);
     if (x < -90 || x > W + 90 || (hueco && ((x - hueco[0]) / hueco[2]) ** 2 + ((y - 30 * s - hueco[1]) / hueco[3]) ** 2 < 1)) continue;
     const v = Math.sin(t * 1.9 + f.f + x * .008) * 9 * s; // viento
     g.lineCap = 'round';
     g.strokeStyle = '#4f6b3f'; g.lineWidth = 4 * s;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - 34 * s, x + v, y - 62 * s); g.stroke();
     g.lineWidth = 2.5 * s; g.strokeStyle = i % 2 ? '#6f8a4f' : '#87a062';
-    for (let h = -2; h <= 2; h++) { g.beginPath(); g.moveTo(x + h * 7 * s, y + 6); g.quadraticCurveTo(x + h * 10 * s, y - 20 * s, x + h * 15 * s + v * .7, y - (30 + ruido(i + h) * 22) * s); g.stroke(); }
-    const cx = x + v, cy = y - 62 * s;
-    const d = g.createLinearGradient(cx, cy - 24 * s, cx, cy + 8 * s);
-    d.addColorStop(0, '#fffaf4'); d.addColorStop(.55, '#fbeeee'); d.addColorStop(1, '#e58ca3');
-    forma([[cx - 13 * s, cy - 20 * s], [cx - 5 * s, cy - 11 * s], [cx, cy - 26 * s], [cx + 5 * s, cy - 11 * s], [cx + 13 * s, cy - 20 * s], [cx + 11 * s, cy + 2 * s], [cx, cy + 9 * s], [cx - 11 * s, cy + 2 * s]],
-      d, { linea: 'rgba(120,50,70,.75)', grosor: Math.max(.8, 1.6 * s), tiembla: s, id: i * 5 });
+    g.beginPath(); // las cinco hojas en un solo trazo
+    for (let h = -2; h <= 2; h++) { g.moveTo(x + h * 7 * s, y + 6); g.quadraticCurveTo(x + h * 10 * s, y - 20 * s, x + h * 15 * s + v * .7, y - (30 + ruido(i + h) * 22) * s); }
+    g.stroke();
+    const r = corolas.sitios[i][pulso % VARIANTES];
+    g.drawImage(corolas.hoja, r.x, r.y, r.w, r.h, x + v - r.ox, y - 62 * s - r.oy, r.w, r.h);
   }
 }
 
@@ -440,8 +471,16 @@ const notas = [ // significado de las cosas y de las canciones (texto propio, ed
   ['Te llevo para que me lleves · Cerati', 'Ir juntos, sin saber quién guía.'],
   ["Nothing's gonna hurt you baby · Cigarettes After Sex", 'La calma de saberse cuidada.'],
 ];
-function creditos(t) {
+const capaCreditos = D.capa(W, H);
+function creditos(t) { // el texto con sombra es caro: solo se repinta mientras algo está apareciendo
+  const paso = 1.45, ini = 39.6;
+  const i = Math.min(notas.length - 1, Math.max(0, Math.floor((t - ini) / paso)));
+  const desde = Math.floor(i / 3) * 3; // tres por página, en orden
+  const alfas = Array.from({ length: i - desde + 1 }, (_, j) => tramo(t, ini + (desde + j) * paso, ini + (desde + j) * paso + .5));
   const a = tramo(t, 39, 40.2);
+  g.drawImage(capaCreditos([a, desde, ...alfas].join(), c => pintarCreditos(c, a, desde, alfas)), 0, 0);
+}
+function pintarCreditos(g, a, desde, alfas) {
   const velo = g.createLinearGradient(W * .55, 0, 0, 0);
   velo.addColorStop(0, 'rgba(30,18,22,0)'); velo.addColorStop(.45, `rgba(30,18,22,${.62 * a})`);
   g.fillStyle = velo; g.fillRect(0, 0, W * .55, H);
@@ -449,17 +488,13 @@ function creditos(t) {
   g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8;
   g.globalAlpha = a; g.fillStyle = '#F1E6D0'; g.font = "600 34px 'Dancing Script',cursive";
   g.fillText('Feliz cumpleaños, Evy', 44, 62);
-  const paso = 1.45, ini = 39.6;
-  const i = Math.min(notas.length - 1, Math.max(0, Math.floor((t - ini) / paso)));
-  const desde = Math.floor(i / 3) * 3; // tres por página, en orden
-  for (let j = desde; j <= i; j++) {
-    const [titulo, texto] = notas[j], y = 170 + (j - desde) * 115;
-    g.globalAlpha = tramo(t, ini + j * paso, ini + j * paso + .5);
+  for (const [k, alfa] of alfas.entries()) {
+    const [titulo, texto] = notas[desde + k], y = 170 + k * 115;
+    g.globalAlpha = alfa;
     g.fillStyle = '#f2a9b4'; g.font = "800 23px 'Plus Jakarta Sans',sans-serif"; g.fillText(titulo, 44, y);
     g.fillStyle = '#F1E6D0'; g.font = "400 20px 'DM Sans',sans-serif"; g.fillText(texto, 44, y + 34);
     g.fillStyle = '#9DBFAF'; g.fillRect(44, y + 52, 60, 2);
   }
-  g.globalAlpha = 1; g.shadowBlur = 0;
 }
 
 function cuadro(t) {
@@ -476,7 +511,13 @@ function cuadro(t) {
 /* ---------- reproductor ---------- */
 const barra = document.getElementById('barra'), linea = document.getElementById('linea'), pausa = document.getElementById('pausa');
 const portada = document.getElementById('portada'), empezar = document.getElementById('empezar');
-let t = 0, andando = false, previo = null, enMarcha = false;
+let t = 0, andando = false, previo = null, enMarcha = false, terminado = false;
+function marcar() { // al acabar el corto el botón pasa a "repetir"; la clase "fin" le avisa a la música
+  terminado = t >= FIN;
+  pausa.textContent = terminado ? '↻' : andando ? '❚❚' : '▶';
+  pausa.setAttribute('aria-label', terminado ? 'Repetir el corto' : 'Pausar o seguir');
+  document.body.classList.toggle('fin', terminado);
+}
 function bucle(ahora) {
   requestAnimationFrame(bucle);
   if (previo !== null && ahora - previo < 10) return; // en pantallas de 120 Hz bastan 60 cuadros: menos calor y batería
@@ -487,18 +528,23 @@ function bucle(ahora) {
     t += dt;
     sonar(antes, t);
   }
+  if ((t >= FIN) !== terminado) {
+    marcar();
+    if (!terminado) andando ? seguir() : pausar(); // volvieron al corto con la barra: la canción va con él
+  }
   linea.value = Math.min(t, FIN);
   cuadro(t); // después de los créditos el pasto sigue moviéndose
 }
 function alternar(valor = !andando) {
   andando = valor;
-  pausa.textContent = andando ? '❚❚' : '▶';
+  marcar();
   pausarAudio(!andando);
   andando ? seguir() : pausar();
 }
-pausa.onclick = () => { if (t >= FIN) { t = 0; alternar(true); } else alternar(); };
+pausa.onclick = () => { if (t >= FIN) { t = 0; tocar(); alternar(true); } else alternar(); }; // repetir: canción desde el principio
 linea.oninput = () => { t = +linea.value; };
-document.addEventListener('visibilitychange', () => { if (document.hidden && andando) alternar(false); });
+// Al ocultar la pestaña el corto se pausa; si ya terminó, las canciones siguen sonando.
+document.addEventListener('visibilitychange', () => { if (document.hidden && enMarcha && t < FIN) alternar(false); });
 document.getElementById('spotify').href = 'https://open.spotify.com/track/' + CANCIONES[0].split(':')[2];
 await document.fonts.ready;
 const fijo = new URLSearchParams(location.search).get('t');

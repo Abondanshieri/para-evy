@@ -1,6 +1,6 @@
 // Guitarra del final: tirada boca arriba en el pasto, con el clavijero hacia la cámara y el cuerpo hacia la pareja.
 // La cámara está en el suelo, un poco detrás de la punta donde se afina.
-import { capa } from './dibujo.js?v=19';
+import { capa } from './dibujo.js?v=20';
 
 // Encuadre final (horizonte en 430): dónde cae el clavijero en pantalla, tamaño y ángulo sobre el suelo.
 const CLAVIJERO = [470, 622], ESCALA = 1.56, ANGULO = .42;

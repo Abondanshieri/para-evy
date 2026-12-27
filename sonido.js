@@ -1,17 +1,19 @@
 /* ---------- efectos y ambiente (sin música) ----------
    Cadena: ambientes + efectos -> compresor -> máster (fundidos) -> pausa -> salida.
    Todos los volúmenes largos salen del tiempo de la película, así la barra y repetir funcionan.
-   Van por debajo de la música de Spotify, que suena aparte. */
+   Van por debajo de la música de Spotify, que suena aparte y no deja cambiar su volumen:
+   las subidas y bajadas se hacen aquí, apartando los efectos en el abrazo y en los créditos. */
 let audio, mezcla, master, pausaG, efectos, ruido, capas, cuerdas;
 let ultimo = 0, enPausa = false;
 
 // curvas [segundo, nivel]
-const MASTER = [[0, 0], [.6, .3], [2.6, 1], [47.5, 1], [50, .62], [52.5, .28], [55, 0]]; // entra suave, sale en 7,5 s
+// entra suave; baja al llegar el abrazo (31) y otra vez en los créditos (39), y sale sin corte hasta 55
+const MASTER = [[0, 0], [.6, .3], [2.6, .85], [29, .85], [33, .5], [38.5, .45], [41, .3], [47.5, .3], [50, .2], [52.5, .09], [55, 0]];
 const AMBIENTES = {
   proyector: [[0, 0], [1, .022], [2.6, .022], [3.6, 0]],
   brisa: [[2.4, 0], [4.5, .028], [8.8, .032], [10.2, .06], [11.2, 0], [16, 0], [18.2, .075], [24, .075], [26, .05], [31, .022], [49, .018], [54, 0]],
   astral: [[10.4, 0], [12.6, .016], [15, .018], [16.2, .012], [17.8, 0]],
-  calor: [[30, 0], [34.6, .014], [45, .012], [50, .009], [54, 0]],
+  calor: [[30, 0], [34.6, .007], [45, .005], [50, .004], [54, 0]], // acorde sostenido: muy bajo, para no chocar con la canción
 };
 
 function curva(t, p) {
@@ -148,7 +150,7 @@ const sucesos = [ // [segundo de película, sonido(momento de audio)]
   [27, a => rasgueo(a, 'mi', .06)],
   [30.7, a => soplo(a, 650, 340, 2.4, .07)], // se vuelve abrazo
   ...[33.6, 34.75, 35.9, 37.1, 38.35, 39.65, 41].map((s, i) => [s, a => latido(a, .085 - i * .008)]),
-  [37, a => rasgueo(a, 'mi', .08)], [44, a => rasgueo(a, 'la', .07)],
+  [37, a => rasgueo(a, 'mi', .05)], [44, a => rasgueo(a, 'la', .045)], // apenas, acompañan a las cuerdas que vibran
   [47.6, a => [329.63, 415.3, 493.88].forEach((f, i) => campanita(a + i * .22, f, .02, 4.5))], // resolución
 ];
 
